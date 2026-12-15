@@ -21,6 +21,14 @@ NA TV (navegador em tela cheia, F11) OU NO CELULAR
   No celular a tela vira uma coluna com rolagem (o celular precisa estar na mesma rede
   do servidor, ou numa VPN dela).
 
+APP NO CELULAR (PWA)
+  iPhone (Safari): abra o endereço > Compartilhar > "Adicionar à Tela de Início".
+  Android (Chrome): abra o endereço > menu ⋮ > "Instalar app" (ou "Adicionar à tela inicial").
+  O ícone "L'MARK Vendas" abre em tela cheia, sem a barra do navegador.
+  Atenção: o Android só instala como app de verdade (e o modo sem internet só funciona)
+  quando o endereço é HTTPS. Pelo http://IP:8980 o Android cria um atalho que abre no
+  Chrome; o iPhone abre em tela cheia mesmo assim.
+
 REGRAS (config.ini, seção [painel])
   status_venda     F    -> só faturado (igual aos relatórios do Manager). S,F soma também os
                           pedidos da força de vendas ainda não faturados. Cancelados nunca contam.

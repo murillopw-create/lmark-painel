@@ -194,6 +194,20 @@ def obter(nome, func):
 
 # ── HTTP ─────────────────────────────────────────────────────────────────────
 
+# Tipos fixos: o registro do Windows às vezes devolve text/plain para .js,
+# e aí o celular recusa o service worker (app instalável).
+TIPOS = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".webmanifest": "application/manifest+json; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".svg": "image/svg+xml",
+}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
@@ -222,8 +236,9 @@ class Handler(BaseHTTPRequestHandler):
         with open(arq, "rb") as f:
             body = f.read()
         self.send_response(200)
-        self.send_header("Content-Type", (mimetypes.guess_type(arq)[0] or "application/octet-stream")
-                         + ("; charset=utf-8" if arq.endswith(".html") else ""))
+        ext = os.path.splitext(arq)[1].lower()
+        tipo = TIPOS.get(ext) or mimetypes.guess_type(arq)[0] or "application/octet-stream"
+        self.send_header("Content-Type", tipo)
         self.send_header("Cache-Control", "no-cache")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()

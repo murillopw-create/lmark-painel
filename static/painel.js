@@ -61,3 +61,8 @@ function iniciarPainel(url, render) {
     else tip.style.opacity = 0;
   });
 }
+
+// App instalável (PWA). O navegador só aceita service worker em HTTPS ou localhost.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}

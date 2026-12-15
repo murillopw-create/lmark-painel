@@ -2,8 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="logo.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#16653f">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="L'MARK Vendas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>L'MARK — Painel de Vendas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
@@ -77,7 +84,7 @@
   @media (max-width: 820px), (max-height: 500px) {
     html,body{height:auto;overflow:auto}
     body{font-size:14px}
-    .wrap{height:auto;min-height:100vh;padding:14px 16px 10px}
+    .wrap{height:auto;min-height:100vh;padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
     header{gap:12px;padding-bottom:12px}
     header img{height:40px}
     h1{font-size:18px} .sub{font-size:13px}
