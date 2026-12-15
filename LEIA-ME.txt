@@ -29,6 +29,12 @@ APP NO CELULAR (PWA)
   quando o endereço é HTTPS. Pelo http://IP:8980 o Android cria um atalho que abre no
   Chrome; o iPhone abre em tela cheia mesmo assim.
 
+USUARIO SO LEITURA NO BANCO (recomendado: o painel fica na internet)
+  Depois de instalar, clique com o botão direito em Usuario-Leitura.bat > Executar como administrador.
+  Ele cria no SQL o usuário "painel_leitura" (só lê venda, operacao e o nome do vendedor em cliente),
+  troca o config.ini para ele e tira a senha do sa do arquivo. Se o painel não funcionar com o
+  usuário novo, o config.ini volta como estava.
+
 REGRAS (config.ini, seção [painel])
   status_venda     F    -> só faturado (igual aos relatórios do Manager). S,F soma também os
                           pedidos da força de vendas ainda não faturados. Cancelados nunca contam.
