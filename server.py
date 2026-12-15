@@ -14,6 +14,7 @@ import json
 import logging
 import mimetypes
 import os
+import re
 import sys
 import threading
 import time
@@ -169,6 +170,7 @@ def dados_vendas(cur):
 # ── Cache (várias TVs abertas não multiplicam as consultas) ─────────────────
 
 _cache = {}
+_falha = {}          # nome -> (instante, resposta de erro): banco fora não é consultado a cada acesso
 _lock = threading.Lock()
 
 
@@ -177,6 +179,9 @@ def obter(nome, func):
         hit = _cache.get(nome)
         if hit and time.time() - hit[0] < CACHE_SEG:
             return hit[1]
+        f = _falha.get(nome)
+        if f and time.time() - f[0] < CACHE_SEG:
+            return f[1]
         try:
             with conectar() as cn:
                 dados = func(cn.cursor())
@@ -189,6 +194,9 @@ def obter(nome, func):
         dados["atualizado_em"] = dt.datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
         if dados.get("ok"):
             _cache[nome] = (time.time(), dados)
+            _falha.pop(nome, None)
+        else:
+            _falha[nome] = (time.time(), dados)
         return dados
 
 
@@ -208,9 +216,56 @@ TIPOS = {
 }
 
 
+# Cabeçalhos de segurança em toda resposta (o painel fica na internet pelo túnel)
+SEGURANCA = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": ("default-src 'self'; script-src 'self' 'unsafe-inline'; "
+                                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                                "font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; "
+                                "connect-src 'self'; manifest-src 'self'; worker-src 'self'; "
+                                "frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
+}
+
+
+def arquivo_estatico(path):
+    """Caminho do arquivo dentro de static/, ou None. Só nomes simples (letras, números, - _ .)."""
+    partes = [p for p in path.split("/") if p]
+    if not partes or len(partes) > 3:
+        return None
+    for p in partes:
+        if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,80}", p) or ".." in p:
+            return None
+    arq = os.path.realpath(os.path.join(STATIC, *partes))
+    raiz = os.path.realpath(STATIC)
+    if os.path.commonpath([arq, raiz]) != raiz or not os.path.isfile(arq):
+        return None
+    return arq
+
+
 class Handler(BaseHTTPRequestHandler):
+    server_version = "Painel"
+    sys_version = ""
+    timeout = 20                     # conexão parada (lenta de propósito) é fechada
+
     def log_message(self, fmt, *args):
         pass
+
+    def end_headers(self):
+        for k, v in SEGURANCA.items():
+            self.send_header(k, v)
+        super().end_headers()
+
+    def send_error(self, code, message=None, explain=None):
+        body = b"Nao encontrado" if code == 404 else b"Erro"
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def _json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -229,8 +284,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": True})
         if path in ("/", ""):
             path = "/index.html"
-        arq = os.path.normpath(os.path.join(STATIC, path.lstrip("/")))
-        if not arq.startswith(STATIC) or not os.path.isfile(arq):
+        arq = arquivo_estatico(path)
+        if not arq:
             self.send_error(404)
             return
         with open(arq, "rb") as f:
@@ -247,6 +302,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     log.info("painel iniciando na porta %s (banco %s em %s)", PORTA, B.get("banco"), B.get("servidor"))
+    ThreadingHTTPServer.daemon_threads = True
     srv = ThreadingHTTPServer(("0.0.0.0", PORTA), Handler)
     print(f"Painel L'MARK em http://localhost:{PORTA}/  (Ctrl+C para sair)")
     try:
