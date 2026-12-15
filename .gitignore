@@ -1,2 +1,5 @@
 painel.log
 __pycache__/
+build/
+dist/
+build.log

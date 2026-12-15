@@ -1,52 +1,43 @@
 # Instala o Painel de TV L'MARK neste computador (de preferencia o servidor do Manager).
+# Nao precisa de Python: o PainelLMARK.exe ja leva tudo dentro.
 # Rodar como administrador:  clique direito em Instalar.bat > Executar como administrador
 $ErrorActionPreference = 'Stop'
 $Origem  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Destino = 'C:\LMARK-Painel'
 $Tarefa  = 'LMARK-Painel'
+$Exe     = Join-Path $Destino 'PainelLMARK.exe'
 
 Write-Host "== Painel de TV L'MARK ==" -ForegroundColor Green
 
-# 1. Python
-$py = $null
-foreach ($c in @('py', 'python')) {
-    try { & $c -c "import sys; assert sys.version_info >= (3, 9)" 2>$null; if ($LASTEXITCODE -eq 0) { $py = (Get-Command $c).Source; break } } catch {}
-}
-if (-not $py) {
-    Write-Host "Python 3.9+ nao encontrado. Instalando pelo winget..." -ForegroundColor Yellow
-    winget install --id Python.Python.3.12 -e --scope machine --accept-package-agreements --accept-source-agreements
-    $py = 'C:\Program Files\Python312\python.exe'
-    if (-not (Test-Path $py)) { throw "Instale o Python 3.12 (python.org) e rode de novo." }
-}
-if ((Split-Path -Leaf $py) -eq 'py.exe') { $py = (& $py -c "import sys; print(sys.executable)").Trim() }
-Write-Host "Python: $py"
-& $py -m pip install --quiet --disable-pip-version-check pyodbc
-if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar o pyodbc" }
+# 1. Para a versao anterior (se houver) para poder substituir o .exe
+Stop-ScheduledTask -TaskName $Tarefa -ErrorAction SilentlyContinue
+Get-Process PainelLMARK -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 1
 
 # 2. Arquivos (o config.ini de uma instalacao anterior e preservado)
 New-Item -ItemType Directory -Force $Destino | Out-Null
-$cfgAntigo = Join-Path $Destino 'config.ini'
-$tinhaCfg = Test-Path $cfgAntigo
-Copy-Item (Join-Path $Origem 'server.py') $Destino -Force
+$cfg = Join-Path $Destino 'config.ini'
+$tinhaCfg = Test-Path $cfg
+Copy-Item (Join-Path $Origem 'PainelLMARK.exe') $Destino -Force
 Copy-Item (Join-Path $Origem 'iniciar.bat') $Destino -Force
 Copy-Item (Join-Path $Origem 'static') $Destino -Recurse -Force
 if (-not $tinhaCfg) {
     Copy-Item (Join-Path $Origem 'config.ini') $Destino
     $senha = Read-Host "Senha do usuario 'sa' do SQL Server do Manager"
-    $txt = Get-Content $cfgAntigo -Raw -Encoding UTF8
-    $txt = $txt -replace '(?m)^senha\s*=.*$', ("senha    = " + $senha)
-    [IO.File]::WriteAllText($cfgAntigo, $txt, (New-Object Text.UTF8Encoding($false)))
+    $txt = [IO.File]::ReadAllText($cfg)
+    $txt = [regex]::Replace($txt, '(?m)^senha\s*=.*$', ('senha    = ' + $senha))
+    [IO.File]::WriteAllText($cfg, $txt, (New-Object Text.UTF8Encoding($false)))
 } else {
     Write-Host "config.ini existente mantido."
 }
 
-# 3. Porta do config
+# 3. Porta do config (a da secao [painel], nao a 1433 do banco)
 $porta = 8980
-$m = Select-String -Path $cfgAntigo -Pattern '^\s*porta\s*=\s*(\d+)' | Select-Object -Last 1
+$m = Select-String -Path $cfg -Pattern '^\s*porta\s*=\s*(\d+)' | Select-Object -Last 1
 if ($m) { $porta = [int]$m.Matches[0].Groups[1].Value }
 
 # 4. Tarefa agendada: sobe com o Windows e reinicia se cair
-$acao = New-ScheduledTaskAction -Execute $py -Argument "`"$Destino\server.py`"" -WorkingDirectory $Destino
+$acao = New-ScheduledTaskAction -Execute $Exe -WorkingDirectory $Destino
 $gat  = New-ScheduledTaskTrigger -AtStartup
 $conf = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable
 $prin = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -RunLevel Highest
@@ -58,12 +49,18 @@ Start-ScheduledTask -TaskName $Tarefa
 Remove-NetFirewallRule -DisplayName 'LMARK Painel TV' -ErrorAction SilentlyContinue
 New-NetFirewallRule -DisplayName 'LMARK Painel TV' -Direction Inbound -Protocol TCP -LocalPort $porta -Action Allow | Out-Null
 
-Start-Sleep -Seconds 4
-try {
-    $r = Invoke-RestMethod "http://127.0.0.1:$porta/api/vendas" -TimeoutSec 20
-    if ($r.ok) { Write-Host ("OK: mes R$ {0:N2} em {1} pedidos" -f $r.mes.valor, $r.mes.pedidos) -ForegroundColor Green }
-    else { Write-Host "Painel no ar, mas sem conexao com o banco: confira servidor/banco/senha em $cfgAntigo" -ForegroundColor Yellow }
-} catch { Write-Host "Painel nao respondeu ainda. Veja $Destino\painel.log" -ForegroundColor Yellow }
+# 6. Teste
+$ok = $false
+for ($i = 0; $i -lt 15 -and -not $ok; $i++) {
+    Start-Sleep -Seconds 2
+    try {
+        $r = Invoke-RestMethod "http://127.0.0.1:$porta/api/vendas" -TimeoutSec 20
+        $ok = $true
+        if ($r.ok) { Write-Host ("OK: mes R$ {0:N2} em {1} pedidos" -f $r.mes.valor, $r.mes.pedidos) -ForegroundColor Green }
+        else { Write-Host "Painel no ar, mas sem conexao com o banco: confira servidor/banco/senha em $cfg e veja $Destino\painel.log" -ForegroundColor Yellow }
+    } catch {}
+}
+if (-not $ok) { Write-Host "Painel nao respondeu. Veja $Destino\painel.log" -ForegroundColor Yellow }
 
 $ips = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' }).IPAddress
 Write-Host ""

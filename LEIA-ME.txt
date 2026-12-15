@@ -10,8 +10,10 @@ INSTALAR (no servidor do Manager)
   1. Copie esta pasta para o servidor.
   2. Clique com o botão direito em Instalar.bat > Executar como administrador.
   3. Informe a senha do usuário sa quando pedir.
+  Não precisa de Python: o PainelLMARK.exe já leva tudo dentro.
   O painel fica em C:\LMARK-Painel, sobe junto com o Windows (tarefa "LMARK-Painel")
-  e libera a porta 8980 no firewall.
+  e libera a porta 8980 no firewall. Para atualizar, rode o Instalar.bat de novo
+  (o config.ini fica como está).
 
 NA TV (navegador em tela cheia, F11)
   http://IP-DO-SERVIDOR:8980/                  só vendas
