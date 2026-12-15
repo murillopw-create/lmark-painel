@@ -23,8 +23,9 @@ NA TV (navegador em tela cheia, F11)
   "Sem conexão com o Manager" em vermelho e os últimos números continuam na tela.
 
 REGRAS (config.ini, seção [painel])
-  status_venda     S,F  -> S = pedido recebido (força de vendas), F = faturado. Cancelados nunca contam.
-  data_venda       abertura (dia em que o pedido foi tirado) ou fechamento
+  status_venda     F    -> só faturado (igual aos relatórios do Manager). S,F soma também os
+                          pedidos da força de vendas ainda não faturados. Cancelados nunca contam.
+  data_venda       fechamento (dia do faturamento) ou abertura (dia em que o pedido foi tirado)
   cfops_devolucao  CFOPs de entrada de devolução de cliente (1201,1202,1410,1411,2201,2202,2410,2411)
                    5202/6202 (devolução PARA fornecedor) não entra
   cfops_troca      CFOPs que a L'MARK usar para lançar troca. Vazio = "a configurar".

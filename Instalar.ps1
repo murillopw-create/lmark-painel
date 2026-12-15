@@ -29,6 +29,15 @@ if (-not $tinhaCfg) {
     [IO.File]::WriteAllText($cfg, $txt, (New-Object Text.UTF8Encoding($false)))
 } else {
     Write-Host "config.ini existente mantido."
+    # Regra corrigida em 15/12: venda = so faturado (F), pela data de faturamento.
+    # Troca apenas os valores padrao antigos; valor personalizado fica como esta.
+    $txt = [IO.File]::ReadAllText($cfg)
+    $novo = [regex]::Replace($txt, '(?m)^(\s*status_venda\s*=\s*)S,F\s*$', '${1}F')
+    $novo = [regex]::Replace($novo, '(?m)^(\s*data_venda\s*=\s*)abertura\s*$', '${1}fechamento')
+    if ($novo -ne $txt) {
+        [IO.File]::WriteAllText($cfg, $novo, (New-Object Text.UTF8Encoding($false)))
+        Write-Host "config.ini: vendas agora contam so faturado (F), pela data de faturamento."
+    }
 }
 
 # 3. Porta do config (a da secao [painel], nao a 1433 do banco)

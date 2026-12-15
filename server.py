@@ -56,8 +56,8 @@ P = cfg["painel"] if cfg.has_section("painel") else {}
 
 PORTA = int(P.get("porta", "8980"))
 EMPRESAS = _lista_int(P.get("empresas", ""))                    # vazio = todas
-STATUS_VENDA = [s for s in _lista_txt(P.get("status_venda", "S,F")) if s.isalpha() and len(s) == 1] or ["F"]
-COL_DATA = "vedFechamento" if P.get("data_venda", "abertura").strip().lower().startswith("fech") else "vedAbertura"
+STATUS_VENDA = [s for s in _lista_txt(P.get("status_venda", "F")) if s.isalpha() and len(s) == 1] or ["F"]
+COL_DATA = "vedAbertura" if P.get("data_venda", "fechamento").strip().lower().startswith("abert") else "vedFechamento"
 CFOPS_DEV = _lista_int(P.get("cfops_devolucao", "1201,1202,1410,1411,2201,2202,2410,2411"))
 CFOPS_TROCA = _lista_int(P.get("cfops_troca", ""))
 CACHE_SEG = max(5, int(P.get("cache_seg", "15")))
@@ -93,8 +93,9 @@ def _in(nums):
 EMP_SQL = f" AND v.empId IN ({_in(EMPRESAS)})" if EMPRESAS else ""
 STATUS_SQL = ",".join(f"'{s}'" for s in STATUS_VENDA)
 
-# Venda = operação de venda (oprVenda = -1) nos status configurados
-# (S = pedido recebido, F = faturado). Cancelados (C/X) nunca entram.
+# Venda = operação de venda (oprVenda = -1) nos status configurados.
+# Padrão: só F (faturado), como nos relatórios do Manager. S = pedido ainda não
+# faturado (força de vendas); C/X cancelados nunca entram.
 VENDA_WHERE = f"""op.oprVenda = -1 AND v.vedStatus IN ({STATUS_SQL}){EMP_SQL}"""
 
 # Devolução de cliente = CFOP de entrada por devolução de venda (lista do config)
