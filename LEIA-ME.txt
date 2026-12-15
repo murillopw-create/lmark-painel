@@ -1,10 +1,9 @@
-PAINEL DE TV L'MARK — vendas e devoluções/trocas
-================================================
+PAINEL DE TV L'MARK — vendas
+============================
 
 O painel lê o banco do Maxdata Manager (só leitura, nunca grava) e mostra:
-  - Vendas:      vendas e pedidos de hoje e do mês, ticket médio, top 5 produtos e vendedores
-  - Devoluções:  devolvido no mês/hoje, % sobre vendas, por vendedor, por cliente,
-                 produtos mais devolvidos e trocas por vendedor
+  - topo:   vendido hoje e no mês (faturado), pedidos faturados hoje/mês, ticket médio hoje/mês
+  - blocos: pendente de faturamento (hoje e mês) e vendido (hoje e mês), por vendedor
 
 INSTALAR (no servidor do Manager)
   1. Copie esta pasta para o servidor.
@@ -16,9 +15,7 @@ INSTALAR (no servidor do Manager)
   (o config.ini fica como está).
 
 NA TV (navegador em tela cheia, F11)
-  http://IP-DO-SERVIDOR:8980/                  só vendas
-  http://IP-DO-SERVIDOR:8980/devolucoes.html   só devoluções e trocas
-  http://IP-DO-SERVIDOR:8980/?alternar=60      alterna as duas telas a cada 60 s
+  http://IP-DO-SERVIDOR:8980/
   Os números atualizam sozinhos a cada 30 s. Se o banco cair, aparece
   "Sem conexão com o Manager" em vermelho e os últimos números continuam na tela.
 
@@ -26,9 +23,8 @@ REGRAS (config.ini, seção [painel])
   status_venda     F    -> só faturado (igual aos relatórios do Manager). S,F soma também os
                           pedidos da força de vendas ainda não faturados. Cancelados nunca contam.
   data_venda       fechamento (dia do faturamento) ou abertura (dia em que o pedido foi tirado)
-  cfops_devolucao  CFOPs de entrada de devolução de cliente (1201,1202,1410,1411,2201,2202,2410,2411)
-                   5202/6202 (devolução PARA fornecedor) não entra
-  cfops_troca      CFOPs que a L'MARK usar para lançar troca. Vazio = "a configurar".
+  status_pendente  S    -> pedido da força de vendas ainda não faturado (dia = data do pedido)
+  top_vendedores   5    -> vendedores por bloco; os demais somam em "e mais N vendedores"
   empresas         empId separados por vírgula; vazio = todas
   Depois de mudar o config.ini: reinicie a tarefa "LMARK-Painel" (ou o servidor).
 

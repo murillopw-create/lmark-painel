@@ -49,6 +49,12 @@
   .list{flex:1;display:flex;flex-direction:column;justify-content:space-around}
   h2{font-family:Montserrat,sans-serif;font-size:1.15vw;font-weight:800;margin:0 0 .6vh;color:var(--mint);text-transform:uppercase;letter-spacing:.05vw}
   h2 span{font-family:Inter,sans-serif;font-weight:500;color:var(--ink2);text-transform:none}
+  .sh{display:flex;align-items:baseline;justify-content:space-between;gap:1vw;margin-bottom:.4vh}
+  .sh h2{margin:0}
+  .tot{font-family:Montserrat,sans-serif;font-weight:800;font-size:1.7vw;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pend .tot{color:#b26a00} .vend .tot{color:var(--mint)}
+  .pend .row .b i{background:#e8a33d} .vend .row .b i{background:var(--green)}
+  .mais{color:var(--ink2);font-size:.85vw;text-align:right;min-height:1.2vw}
   .row{display:grid;grid-template-columns:1.4vw minmax(0,2.1fr) 1fr 9.5vw;align-items:center;gap:1.1vw}
   .row .p{color:var(--ink2);font-size:1vw;font-weight:600}
   .row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.2vw;font-weight:500}
@@ -84,7 +90,7 @@
       <div class="m">No mês <b id="vMes">R$ 0,00</b></div>
     </div>
     <div class="kpi">
-      <div class="k">Pedidos hoje</div>
+      <div class="k">Faturados hoje</div>
       <div class="num" id="pHoje">0</div>
       <div class="m" id="pMes">0 no mês</div>
     </div>
@@ -99,10 +105,10 @@
   </div>
 
   <div class="ranks">
-    <section><h2>Produtos <span>· hoje</span></h2><div class="list" id="rpHoje"></div></section>
-    <section><h2>Produtos <span>· mês</span></h2><div class="list" id="rpMes"></div></section>
-    <section><h2>Vendedores <span>· hoje</span></h2><div class="list" id="rkHoje"></div></section>
-    <section><h2>Vendedores <span>· mês</span></h2><div class="list" id="rkMes"></div></section>
+    <section class="pend"><div class="sh"><h2>Pend. faturamento <span>· hoje · por vendedor</span></h2><b class="tot" id="totPendHoje">R$ 0,00</b></div><div class="list" id="rPendHoje"></div><div class="mais" id="maisPendHoje"></div></section>
+    <section class="vend"><div class="sh"><h2>Vendido <span>· hoje · por vendedor</span></h2><b class="tot" id="totVendHoje">R$ 0,00</b></div><div class="list" id="rVendHoje"></div><div class="mais" id="maisVendHoje"></div></section>
+    <section class="pend"><div class="sh"><h2>Pend. faturamento <span>· mês · por vendedor</span></h2><b class="tot" id="totPendMes">R$ 0,00</b></div><div class="list" id="rPendMes"></div><div class="mais" id="maisPendMes"></div></section>
+    <section class="vend"><div class="sh"><h2>Vendido <span>· mês · por vendedor</span></h2><b class="tot" id="totVendMes">R$ 0,00</b></div><div class="list" id="rVendMes"></div><div class="mais" id="maisVendMes"></div></section>
   </div>
 
   <footer>Dados do Manager · atualiza a cada 30 s</footer>
@@ -111,6 +117,15 @@
 
 <script src="painel.js"></script>
 <script>
+const pedidos = n => int(n) + (n === 1 ? ' pedido' : ' pedidos');
+function bloco(chave, d, vazio) {
+  const b = d[chave] || {total: 0, vendedores: [], outros: {vendedores: 0}};
+  const nome = {pend_hoje: 'PendHoje', pend_mes: 'PendMes', vend_hoje: 'VendHoje', vend_mes: 'VendMes'}[chave];
+  $('tot' + nome).textContent = brl(b.total);
+  $('r' + nome).innerHTML = rankHtml(b.vendedores, {rotulo: x => brl(x.valor), sub: x => pedidos(x.qtd), vazio});
+  $('mais' + nome).textContent = b.outros && b.outros.vendedores
+    ? `e mais ${b.outros.vendedores} ${b.outros.vendedores === 1 ? 'vendedor' : 'vendedores'} · ${brl(b.outros.valor)}` : '';
+}
 function render(d, ant) {
   const th = d.hoje.pedidos ? d.hoje.valor / d.hoje.pedidos : 0;
   const tm = d.mes.pedidos ? d.mes.valor / d.mes.pedidos : 0;
@@ -120,12 +135,10 @@ function render(d, ant) {
   $('pMes').textContent = int(d.mes.pedidos) + ' no mês';
   $('tHoje').textContent = brl(th);
   $('tMes').textContent = brl(tm);
-  const prod = {rotulo: x => brl(x.valor), sub: x => qtdFmt(x.qtd) + ' un'};
-  $('rpHoje').innerHTML = rankHtml(d.produtos_hoje, {...prod, vazio: 'Nenhuma venda ainda hoje'});
-  $('rpMes').innerHTML  = rankHtml(d.produtos_mes,  {...prod, vazio: 'Nenhuma venda no mês'});
-  const vend = {rotulo: x => brl(x.valor), sub: x => int(x.qtd) + (x.qtd === 1 ? ' pedido' : ' pedidos')};
-  $('rkHoje').innerHTML = rankHtml(d.vendedores_hoje, {...vend, vazio: 'Nenhuma venda ainda hoje'});
-  $('rkMes').innerHTML  = rankHtml(d.vendedores_mes,  {...vend, vazio: 'Nenhuma venda no mês'});
+  bloco('pend_hoje', d, 'Nenhum pedido pendente de hoje');
+  bloco('vend_hoje', d, 'Nada faturado ainda hoje');
+  bloco('pend_mes', d, 'Nenhum pedido pendente no mês');
+  bloco('vend_mes', d, 'Nada faturado no mês');
   if (ant && d.hoje.valor > ant.hoje.valor) flash('vHoje', 'up');
 }
 iniciarPainel('/api/vendas', render);

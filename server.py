@@ -1,14 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Painel de TV — L'MARK (vendas e devoluções/trocas).
+Painel de TV — L'MARK (vendas).
 
 Lê o banco do Maxdata Manager (SQL Server) e entrega os números para as duas
 telas em static/. Só faz SELECT: nunca grava no banco do Manager.
 
   python server.py            -> sobe na porta do config.ini (padrão 8980)
   http://<servidor>:8980/                  painel de vendas
-  http://<servidor>:8980/devolucoes.html   painel de devoluções e trocas
-  ...?alternar=60                          a TV alterna entre os dois a cada 60 s
 """
 import configparser
 import datetime as dt
@@ -58,8 +56,9 @@ PORTA = int(P.get("porta", "8980"))
 EMPRESAS = _lista_int(P.get("empresas", ""))                    # vazio = todas
 STATUS_VENDA = [s for s in _lista_txt(P.get("status_venda", "F")) if s.isalpha() and len(s) == 1] or ["F"]
 COL_DATA = "vedAbertura" if P.get("data_venda", "fechamento").strip().lower().startswith("abert") else "vedFechamento"
-CFOPS_DEV = _lista_int(P.get("cfops_devolucao", "1201,1202,1410,1411,2201,2202,2410,2411"))
-CFOPS_TROCA = _lista_int(P.get("cfops_troca", ""))
+# Pendente de faturamento = pedido da força de vendas ainda não faturado (S)
+STATUS_PEND = [s for s in _lista_txt(P.get("status_pendente", "S")) if s.isalpha() and len(s) == 1] or ["S"]
+TOP_VENDEDORES = max(1, int(P.get("top_vendedores", "5")))
 CACHE_SEG = max(5, int(P.get("cache_seg", "15")))
 
 
@@ -98,16 +97,11 @@ STATUS_SQL = ",".join(f"'{s}'" for s in STATUS_VENDA)
 # faturado (força de vendas); C/X cancelados nunca entram.
 VENDA_WHERE = f"""op.oprVenda = -1 AND v.vedStatus IN ({STATUS_SQL}){EMP_SQL}"""
 
-# Devolução de cliente = CFOP de entrada por devolução de venda (lista do config)
-# ou operação de entrada marcada como devolução. A 5202/6202 (devolução para
-# fornecedor) é saída e fica de fora.
-_dev_cfop = f"op.oprId IN ({_in(CFOPS_DEV)}) OR " if CFOPS_DEV else ""
-DEV_WHERE = (f"({_dev_cfop}(op.oprDevolucao = -1 AND op.oprId < 4000)) "
-             f"AND ISNULL(v.vedStatus, '') NOT IN ('C', 'X'){EMP_SQL}")
-TROCA_WHERE = (f"op.oprId IN ({_in(CFOPS_TROCA)}) AND ISNULL(v.vedStatus, '') NOT IN ('C', 'X'){EMP_SQL}"
-               if CFOPS_TROCA else None)
+# Pendente: o dia é o do pedido (vedAbertura); a data de fechamento do S muda
+# quando o pedido é sincronizado/alterado.
+PEND_SQL = ",".join(f"'{s}'" for s in STATUS_PEND)
+PEND_WHERE = f"""op.oprVenda = -1 AND v.vedStatus IN ({PEND_SQL}){EMP_SQL}"""
 
-ITEM_VALOR = "i.vdiQtde * i.vdiValor * (1 - ISNULL(i.vdiDesc, 0))"
 HOJE = "CAST(GETDATE() AS DATE)"
 MES = "DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)"
 
@@ -130,6 +124,26 @@ def _rank(cur, sql, *params, top=5):
 
 # ── Consultas ─────────────────────────────────────────────────────────────────
 
+def _por_vendedor(cur, where, col_data, ini):
+    """Total e ranking por vendedor (valor, nº de pedidos/notas)."""
+    cur.execute(f"""
+        SELECT a.cliNome, SUM(v.vedTotalNf) AS valor, COUNT(*) AS qtd
+        FROM venda v
+        JOIN operacao op ON op.oprId = v.vedCfop
+        LEFT JOIN cliente a ON a.cliId = v.vedAtendente
+        WHERE {where} AND v.{col_data} >= {ini}
+        GROUP BY v.vedAtendente, a.cliNome
+        ORDER BY valor DESC""")
+    linhas = [{"nome": _nome(r[0]), "valor": round(_num(r[1]), 2), "qtd": int(r[2])} for r in cur.fetchall()]
+    resto = linhas[TOP_VENDEDORES:]
+    return {
+        "total": round(sum(x["valor"] for x in linhas), 2),
+        "qtd": sum(x["qtd"] for x in linhas),
+        "vendedores": linhas[:TOP_VENDEDORES],
+        "outros": {"vendedores": len(resto), "valor": round(sum(x["valor"] for x in resto), 2)},
+    }
+
+
 def dados_vendas(cur):
     out = {}
     cur.execute(f"""
@@ -145,94 +159,10 @@ def dados_vendas(cur):
     out["hoje"] = {"valor": round(_num(vh), 2), "pedidos": int(ph)}
     out["mes"] = {"valor": round(_num(vm), 2), "pedidos": int(pm)}
 
-    for chave, ini in (("hoje", HOJE), ("mes", MES)):
-        out[f"produtos_{chave}"] = _rank(cur, f"""
-            SELECT p.proDescricao, SUM({ITEM_VALOR}) AS valor, SUM(i.vdiQtde) AS qtd
-            FROM venda v
-            JOIN operacao op ON op.oprId = v.vedCfop
-            JOIN vendaItem i ON i.vdiVedId = v.vedId AND i.vdiCancel = 0
-            JOIN produto p   ON p.proId = i.vdiItemId
-            WHERE {VENDA_WHERE} AND v.{COL_DATA} >= {ini}
-            GROUP BY p.proId, p.proDescricao
-            ORDER BY valor DESC""")
-        out[f"vendedores_{chave}"] = _rank(cur, f"""
-            SELECT a.cliNome, SUM(v.vedTotalNf) AS valor, COUNT(*) AS qtd
-            FROM venda v
-            JOIN operacao op ON op.oprId = v.vedCfop
-            LEFT JOIN cliente a ON a.cliId = v.vedAtendente
-            WHERE {VENDA_WHERE} AND v.{COL_DATA} >= {ini}
-            GROUP BY v.vedAtendente, a.cliNome
-            ORDER BY valor DESC""")
-    return out
-
-
-def dados_devolucoes(cur):
-    out = {}
-    cur.execute(f"""
-        SELECT ISNULL(SUM(CASE WHEN v.{COL_DATA} >= {HOJE} THEN v.vedTotalNf END), 0),
-               COUNT(CASE WHEN v.{COL_DATA} >= {HOJE} THEN 1 END),
-               ISNULL(SUM(v.vedTotalNf), 0), COUNT(*)
-        FROM venda v JOIN operacao op ON op.oprId = v.vedCfop
-        WHERE {DEV_WHERE} AND v.{COL_DATA} >= {MES}
-    """)
-    vh, qh, vm, qm = cur.fetchone()
-    out["dev_hoje"] = {"valor": round(_num(vh), 2), "qtd": int(qh)}
-    out["dev_mes"] = {"valor": round(_num(vm), 2), "qtd": int(qm)}
-
-    cur.execute(f"""
-        SELECT ISNULL(SUM(v.vedTotalNf), 0) FROM venda v JOIN operacao op ON op.oprId = v.vedCfop
-        WHERE {VENDA_WHERE} AND v.{COL_DATA} >= {MES}""")
-    vendido = _num(cur.fetchone()[0])
-    out["vendido_mes"] = round(vendido, 2)
-    out["pct"] = round(out["dev_mes"]["valor"] / vendido * 100, 1) if vendido else 0
-
-    # Vendedor da devolução = o da venda de origem (vedRef), senão o da própria nota
-    out["dev_vendedor"] = _rank(cur, f"""
-        SELECT a.cliNome, SUM(v.vedTotalNf) AS valor, COUNT(*) AS qtd
-        FROM venda v
-        JOIN operacao op ON op.oprId = v.vedCfop
-        LEFT JOIN venda o   ON o.vedId = v.vedRef
-        LEFT JOIN cliente a ON a.cliId = COALESCE(o.vedAtendente, v.vedAtendente)
-        WHERE {DEV_WHERE} AND v.{COL_DATA} >= {MES}
-        GROUP BY COALESCE(o.vedAtendente, v.vedAtendente), a.cliNome
-        ORDER BY qtd DESC, valor DESC""")
-    out["dev_cliente"] = _rank(cur, f"""
-        SELECT c.cliNome, SUM(v.vedTotalNf) AS valor, COUNT(*) AS qtd
-        FROM venda v
-        JOIN operacao op ON op.oprId = v.vedCfop
-        LEFT JOIN cliente c ON c.cliId = v.vedClienteId
-        WHERE {DEV_WHERE} AND v.{COL_DATA} >= {MES}
-        GROUP BY v.vedClienteId, c.cliNome
-        ORDER BY qtd DESC, valor DESC""")
-    out["dev_produtos"] = _rank(cur, f"""
-        SELECT p.proDescricao, SUM({ITEM_VALOR}) AS valor, SUM(i.vdiQtde) AS qtd
-        FROM venda v
-        JOIN operacao op ON op.oprId = v.vedCfop
-        JOIN vendaItem i ON i.vdiVedId = v.vedId AND i.vdiCancel = 0
-        JOIN produto p   ON p.proId = i.vdiItemId
-        WHERE {DEV_WHERE} AND v.{COL_DATA} >= {MES}
-        GROUP BY p.proId, p.proDescricao
-        ORDER BY qtd DESC, valor DESC""")
-
-    out["trocas_configuradas"] = bool(TROCA_WHERE)
-    if TROCA_WHERE:
-        cur.execute(f"""
-            SELECT COUNT(CASE WHEN v.{COL_DATA} >= {HOJE} THEN 1 END), COUNT(*)
-            FROM venda v JOIN operacao op ON op.oprId = v.vedCfop
-            WHERE {TROCA_WHERE} AND v.{COL_DATA} >= {MES}""")
-        th, tm = cur.fetchone()
-        out["troca_hoje"], out["troca_mes"] = int(th), int(tm)
-        out["troca_vendedor"] = _rank(cur, f"""
-            SELECT a.cliNome, SUM(v.vedTotalNf) AS valor, COUNT(*) AS qtd
-            FROM venda v
-            JOIN operacao op ON op.oprId = v.vedCfop
-            LEFT JOIN cliente a ON a.cliId = v.vedAtendente
-            WHERE {TROCA_WHERE} AND v.{COL_DATA} >= {MES}
-            GROUP BY v.vedAtendente, a.cliNome
-            ORDER BY qtd DESC, valor DESC""")
-    else:
-        out["troca_hoje"] = out["troca_mes"] = 0
-        out["troca_vendedor"] = []
+    out["pend_hoje"] = _por_vendedor(cur, PEND_WHERE, "vedAbertura", HOJE)
+    out["pend_mes"] = _por_vendedor(cur, PEND_WHERE, "vedAbertura", MES)
+    out["vend_hoje"] = _por_vendedor(cur, VENDA_WHERE, COL_DATA, HOJE)
+    out["vend_mes"] = _por_vendedor(cur, VENDA_WHERE, COL_DATA, MES)
     return out
 
 
@@ -281,8 +211,6 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/vendas":
             return self._json(obter("vendas", dados_vendas))
-        if path == "/api/devolucoes":
-            return self._json(obter("devolucoes", dados_devolucoes))
         if path == "/api/saude":
             return self._json({"ok": True})
         if path in ("/", ""):

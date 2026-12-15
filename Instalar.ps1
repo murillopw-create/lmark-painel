@@ -21,6 +21,7 @@ $tinhaCfg = Test-Path $cfg
 Copy-Item (Join-Path $Origem 'PainelLMARK.exe') $Destino -Force
 Copy-Item (Join-Path $Origem 'iniciar.bat') $Destino -Force
 Copy-Item (Join-Path $Origem 'static') $Destino -Recurse -Force
+Remove-Item (Join-Path $Destino 'static\devolucoes.html') -Force -ErrorAction SilentlyContinue   # painel de devolucoes retirado em 15/12
 if (-not $tinhaCfg) {
     Copy-Item (Join-Path $Origem 'config.ini') $Destino
     $senha = Read-Host "Senha do usuario 'sa' do SQL Server do Manager"
@@ -74,4 +75,4 @@ if (-not $ok) { Write-Host "Painel nao respondeu. Veja $Destino\painel.log" -For
 $ips = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' }).IPAddress
 Write-Host ""
 Write-Host "Na TV, abra no navegador:" -ForegroundColor Green
-foreach ($ip in $ips) { Write-Host "  http://${ip}:$porta/?alternar=60" }
+foreach ($ip in $ips) { Write-Host "  http://${ip}:$porta/" }

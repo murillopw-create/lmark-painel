@@ -1,5 +1,4 @@
-// Comum aos dois painéis: busca os dados no servidor, relógio, aviso de
-// conexão e alternância entre as telas (?alternar=60).
+// Painel: busca os dados no servidor, relógio e aviso de conexão.
 const brl = v => (v || 0).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
 const int = v => Math.round(v || 0).toLocaleString('pt-BR');
 const qtdFmt = v => (v || 0).toLocaleString('pt-BR', {maximumFractionDigits: 3});
@@ -54,13 +53,6 @@ function iniciarPainel(url, render) {
     setTimeout(ciclo, ATUALIZAR_MS);
   }
   ciclo();
-
-  // TV com uma tela só: alterna entre vendas e devoluções
-  const alt = +(PARAMS.get('alternar') || 0);
-  if (alt >= 10) {
-    const outra = location.pathname.endsWith('devolucoes.html') ? '/' : '/devolucoes.html';
-    setTimeout(() => { location.href = outra + location.search; }, alt * 1000);
-  }
 
   const tip = $('tip');
   document.addEventListener('mousemove', e => {
