@@ -14,10 +14,12 @@ INSTALAR (no servidor do Manager)
   e libera a porta 8980 no firewall. Para atualizar, rode o Instalar.bat de novo
   (o config.ini fica como está).
 
-NA TV (navegador em tela cheia, F11)
+NA TV (navegador em tela cheia, F11) OU NO CELULAR
   http://IP-DO-SERVIDOR:8980/
   Os números atualizam sozinhos a cada 30 s. Se o banco cair, aparece
   "Sem conexão com o Manager" em vermelho e os últimos números continuam na tela.
+  No celular a tela vira uma coluna com rolagem (o celular precisa estar na mesma rede
+  do servidor, ou numa VPN dela).
 
 REGRAS (config.ini, seção [painel])
   status_venda     F    -> só faturado (igual aos relatórios do Manager). S,F soma também os
