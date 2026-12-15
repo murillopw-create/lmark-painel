@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="logo.png">
+<title>L'MARK — Devoluções e Trocas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Identidade do site lmarktemperos.com.br — tema claro para TV */
+  :root{
+    --bg1:#ffffff; --bg2:#eef8f2;
+    --line:#d3e6db;
+    --ink:#062a17; --ink2:#3f6354; --mint:#16653f;
+    --green:#22a366; --red:#c62828; --track:#e2f1e8;
+  }
+  *{box-sizing:border-box}
+  html{background:#eef8f2}
+  html,body{height:100%;overflow:hidden}
+  body{margin:0;background:linear-gradient(180deg,var(--bg1) 0%,var(--bg2) 100%);color:var(--ink);
+       font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:1vw}
+  .wrap{height:100vh;display:flex;flex-direction:column;padding:2.2vh 2.6vw 1.4vh}
+  header{display:flex;align-items:center;gap:1.4vw;padding-bottom:1.8vh;border-bottom:2px solid var(--line)}
+  header img{height:6.2vh}
+  header .t{flex:1}
+  h1{font-family:Montserrat,sans-serif;font-weight:700;font-size:1.35vw;margin:0;color:var(--ink)}
+  .sub{color:var(--ink2);font-size:.95vw;margin-top:.2vh}
+  .live{font-size:.95vw;color:var(--ink2);display:flex;align-items:center;gap:.6vw}
+  .dot{width:.7vw;height:.7vw;border-radius:50%;background:var(--green);animation:p 1.8s infinite}
+  @keyframes p{0%{box-shadow:0 0 0 0 rgba(34,163,102,.5)}70%{box-shadow:0 0 0 .8vw rgba(34,163,102,0)}100%{box-shadow:0 0 0 0 rgba(34,163,102,0)}}
+
+  .kpis{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:3vh 0;border-bottom:2px solid var(--line)}
+  .kpis > div{padding:0 2.2vw}
+  .kpis > div:first-child{padding-left:0}
+  .kpis > div + div{border-left:2px solid var(--line)}
+  .k{font-size:.95vw;color:var(--ink2);letter-spacing:.08vw;text-transform:uppercase;font-weight:600;display:flex;align-items:center;gap:.5vw}
+  .k i{width:.75vw;height:.75vw;border-radius:2px;display:inline-block}
+  .num{font-family:Montserrat,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hero .num{font-size:5vw;margin:.6vh 0 .2vh;color:var(--ink);transition:color .5s;line-height:1.05}
+  .num.up{color:var(--red)!important}
+  .num.upg{color:var(--green)!important}
+  .m{color:var(--ink2);font-size:1vw} .m b{color:var(--ink);font-weight:700}
+  .kpi .num{font-size:2.5vw;margin:1vh 0 .4vh;color:var(--ink);transition:color .5s}
+
+  .ranks{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .ranks section{display:flex;flex-direction:column;min-height:0;padding:2.4vh 2.2vw 1.2vh}
+  .ranks section:nth-child(odd){padding-left:0;border-right:2px solid var(--line)}
+  .ranks section:nth-child(even){padding-right:0}
+  .ranks section:nth-child(-n+2){border-bottom:2px solid var(--line)}
+  .list{flex:1;display:flex;flex-direction:column;justify-content:space-around}
+  h2{font-family:Montserrat,sans-serif;font-size:1.15vw;font-weight:800;margin:0 0 .6vh;color:var(--mint);text-transform:uppercase;letter-spacing:.05vw;display:flex;align-items:center;gap:.6vw}
+  h2 i{width:.8vw;height:.8vw;border-radius:2px;display:inline-block}
+  h2 span{font-family:Inter,sans-serif;font-weight:500;color:var(--ink2);text-transform:none}
+  .row{display:grid;grid-template-columns:1.4vw minmax(0,2.1fr) 1fr 9.5vw;align-items:center;gap:1.1vw}
+  .row .p{color:var(--ink2);font-size:1vw;font-weight:600}
+  .row .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.2vw;font-weight:500}
+  .row .n small{display:block;color:var(--ink2);font-size:.8vw;margin-top:.1vh}
+  .row .b{height:.9vh;background:var(--track);border-radius:999px;overflow:hidden}
+  .row .b i{display:block;height:100%;border-radius:999px;transition:width .6s}
+  .row .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:1.25vw}
+  .row .v small{display:block;color:var(--ink2);font-size:.8vw;font-weight:500}
+  .dev .b i{background:var(--red)} .troca .b i{background:var(--green)}
+  footer{color:var(--ink2);font-size:.7vw;text-align:right;opacity:.7;padding-top:.6vh}
+  .tip{position:fixed;pointer-events:none;background:#062a17;border:0;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;opacity:0}
+
+  .live.off{color:#c62828;font-weight:600}
+  .live.off .dot{background:#c62828;animation:none}
+  .vazio{color:var(--ink2);font-size:1.05vw;opacity:.75;padding:2vh 0}
+  .k small{font-weight:500;text-transform:none;letter-spacing:0;opacity:.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.png" alt="L'Mark Temperos e Condimentos">
+    <div class="t">
+      <h1>Devoluções e Trocas</h1>
+      <div class="sub" id="hoje"></div>
+    </div>
+    <div class="live"><span class="dot"></span><span id="rotLive">Ao vivo</span> · <span id="upd">—</span></div>
+  </header>
+
+  <div class="kpis">
+    <div class="hero">
+      <div class="k"><i style="background:var(--red)"></i>Devolvido no mês</div>
+      <div class="num" id="dValMes">R$ 0,00</div>
+      <div class="m">Hoje <b id="dValHoje">R$ 0,00</b></div>
+    </div>
+    <div class="kpi">
+      <div class="k"><i style="background:var(--red)"></i>Devoluções</div>
+      <div class="num" id="dQtdMes">0</div>
+      <div class="m" id="dQtdHoje">0 hoje</div>
+    </div>
+    <div class="kpi">
+      <div class="k"><i style="background:var(--green)"></i>Trocas</div>
+      <div class="num" id="tQtdMes">0</div>
+      <div class="m" id="tQtdHoje">0 hoje</div>
+    </div>
+    <div class="kpi">
+      <div class="k">% sobre vendas</div>
+      <div class="num" id="pct">0%</div>
+      <div class="m">devolvido ÷ vendido no mês</div>
+    </div>
+  </div>
+
+  <div class="ranks">
+    <section class="troca"><h2><i style="background:var(--green)"></i>Trocas por vendedor <span>· mês</span></h2><div class="list" id="rTrocaVend"></div></section>
+    <section class="dev"><h2><i style="background:var(--red)"></i>Devoluções por vendedor <span>· mês</span></h2><div class="list" id="rDevVend"></div></section>
+    <section class="dev"><h2><i style="background:var(--red)"></i>Devoluções por cliente <span>· mês</span></h2><div class="list" id="rDevCli"></div></section>
+    <section class="dev"><h2><i style="background:var(--red)"></i>Produtos mais devolvidos <span>· mês</span></h2><div class="list" id="rDevProd"></div></section>
+  </div>
+
+  <footer>Dados do Manager · atualiza a cada 30 s</footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script src="painel.js"></script>
+<script>
+function render(d, ant) {
+  $('dValMes').textContent = brl(d.dev_mes.valor);
+  $('dValHoje').textContent = brl(d.dev_hoje.valor);
+  $('dQtdMes').textContent = int(d.dev_mes.qtd);
+  $('dQtdHoje').textContent = int(d.dev_hoje.qtd) + ' hoje';
+  if (d.trocas_configuradas) {
+    $('tQtdMes').textContent = int(d.troca_mes);
+    $('tQtdHoje').textContent = int(d.troca_hoje) + ' hoje';
+  } else {
+    $('tQtdMes').textContent = '—';
+    $('tQtdHoje').textContent = 'a configurar';
+  }
+  $('pct').textContent = (d.pct || 0).toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + '%';
+  const porQtd = {medida: 'qtd', rotulo: x => int(x.qtd), sub: x => brl(x.valor)};
+  $('rTrocaVend').innerHTML = rankHtml(d.troca_vendedor, {medida: 'qtd', rotulo: x => int(x.qtd),
+      vazio: d.trocas_configuradas ? 'Nenhuma troca no mês' : 'Aguardando definir como a troca é lançada no Manager'});
+  $('rDevVend').innerHTML = rankHtml(d.dev_vendedor, {...porQtd, vazio: 'Nenhuma devolução no mês'});
+  $('rDevCli').innerHTML  = rankHtml(d.dev_cliente,  {...porQtd, vazio: 'Nenhuma devolução no mês'});
+  $('rDevProd').innerHTML = rankHtml(d.dev_produtos, {medida: 'qtd', rotulo: x => qtdFmt(x.qtd) + ' un', sub: x => brl(x.valor),
+      vazio: 'Nenhuma devolução no mês'});
+  if (ant && d.dev_mes.qtd > ant.dev_mes.qtd) { flash('dValMes', 'up'); flash('dQtdMes', 'up'); }
+  if (ant && d.troca_mes > ant.troca_mes) flash('tQtdMes', 'upg');
+}
+iniciarPainel('/api/devolucoes', render);
+</script>
+</body>
+</html>

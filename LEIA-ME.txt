@@ -1,0 +1,33 @@
+PAINEL DE TV L'MARK — vendas e devoluções/trocas
+================================================
+
+O painel lê o banco do Maxdata Manager (só leitura, nunca grava) e mostra:
+  - Vendas:      vendas e pedidos de hoje e do mês, ticket médio, top 5 produtos e vendedores
+  - Devoluções:  devolvido no mês/hoje, % sobre vendas, por vendedor, por cliente,
+                 produtos mais devolvidos e trocas por vendedor
+
+INSTALAR (no servidor do Manager)
+  1. Copie esta pasta para o servidor.
+  2. Clique com o botão direito em Instalar.bat > Executar como administrador.
+  3. Informe a senha do usuário sa quando pedir.
+  O painel fica em C:\LMARK-Painel, sobe junto com o Windows (tarefa "LMARK-Painel")
+  e libera a porta 8980 no firewall.
+
+NA TV (navegador em tela cheia, F11)
+  http://IP-DO-SERVIDOR:8980/                  só vendas
+  http://IP-DO-SERVIDOR:8980/devolucoes.html   só devoluções e trocas
+  http://IP-DO-SERVIDOR:8980/?alternar=60      alterna as duas telas a cada 60 s
+  Os números atualizam sozinhos a cada 30 s. Se o banco cair, aparece
+  "Sem conexão com o Manager" em vermelho e os últimos números continuam na tela.
+
+REGRAS (config.ini, seção [painel])
+  status_venda     S,F  -> S = pedido recebido (força de vendas), F = faturado. Cancelados nunca contam.
+  data_venda       abertura (dia em que o pedido foi tirado) ou fechamento
+  cfops_devolucao  CFOPs de entrada de devolução de cliente (1201,1202,1410,1411,2201,2202,2410,2411)
+                   5202/6202 (devolução PARA fornecedor) não entra
+  cfops_troca      CFOPs que a L'MARK usar para lançar troca. Vazio = "a configurar".
+  empresas         empId separados por vírgula; vazio = todas
+  Depois de mudar o config.ini: reinicie a tarefa "LMARK-Painel" (ou o servidor).
+
+Valores: venda = total da nota/pedido (vedTotalNf); produto = qtde x preço x (1 - desconto).
+Log: C:\LMARK-Painel\painel.log
