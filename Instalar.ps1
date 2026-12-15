@@ -1,4 +1,4 @@
-# Instala o Painel de TV L'MARK neste computador (de preferência o servidor do Manager).
+# Instala o Painel de TV L'MARK neste computador (de preferencia o servidor do Manager).
 # Rodar como administrador:  clique direito em Instalar.bat > Executar como administrador
 $ErrorActionPreference = 'Stop'
 $Origem  = Split-Path -Parent $MyInvocation.MyCommand.Path
