@@ -18,6 +18,7 @@ import re
 import sys
 import threading
 import time
+import urllib.request
 from decimal import Decimal
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse
@@ -61,6 +62,12 @@ COL_DATA = "vedAbertura" if P.get("data_venda", "fechamento").strip().lower().st
 STATUS_PEND = [s for s in _lista_txt(P.get("status_pendente", "S")) if s.isalpha() and len(s) == 1] or ["S"]
 TOP_VENDEDORES = max(1, int(P.get("top_vendedores", "5")))
 CACHE_SEG = max(5, int(P.get("cache_seg", "15")))
+
+# Envio para a nuvem (Cloudflare Workers): a VM manda os números para fora; ninguém entra nela.
+N = cfg["nuvem"] if cfg.has_section("nuvem") else {}
+NUVEM_URL = (N.get("url") or "").strip().rstrip("/")
+NUVEM_CHAVE = (N.get("chave") or "").strip()
+NUVEM_SEG = max(15, int(N.get("intervalo", "30") or 30))
 
 
 def _driver():
@@ -300,10 +307,40 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def enviar_nuvem():
+    """Laço: a cada NUVEM_SEG manda o mesmo JSON de /api/vendas para a nuvem (só saída HTTPS)."""
+    local = NUVEM_URL.startswith(("http://127.0.0.1", "http://localhost"))   # só para teste
+    if not (NUVEM_URL.startswith("https://") or local) or len(NUVEM_CHAVE) < 32:
+        log.error("nuvem: url precisa começar com https:// e a chave ter 32+ caracteres; envio desligado")
+        return
+    destino = NUVEM_URL + "/api/push"
+    erros = 0
+    while True:
+        try:
+            corpo = json.dumps(obter("vendas", dados_vendas), ensure_ascii=False).encode("utf-8")
+            req = urllib.request.Request(destino, data=corpo, method="POST", headers={
+                "Content-Type": "application/json; charset=utf-8",
+                "Authorization": "Bearer " + NUVEM_CHAVE,
+                "User-Agent": "PainelLMARK/1.0"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                r.read()
+            if erros:
+                log.info("nuvem: envio voltou a funcionar")
+            erros = 0
+        except Exception as e:
+            erros += 1
+            if erros in (1, 5) or erros % 60 == 0:       # não enche o log
+                log.error("nuvem: falha no envio (%s seguidas): %s", erros, e)
+        time.sleep(NUVEM_SEG)
+
+
 def main():
     log.info("painel iniciando na porta %s (banco %s em %s)", PORTA, B.get("banco"), B.get("servidor"))
     ThreadingHTTPServer.daemon_threads = True
     srv = ThreadingHTTPServer(("0.0.0.0", PORTA), Handler)
+    if NUVEM_URL:
+        threading.Thread(target=enviar_nuvem, daemon=True, name="nuvem").start()
+        log.info("nuvem: enviando para %s a cada %s s", NUVEM_URL, NUVEM_SEG)
     print(f"Painel L'MARK em http://localhost:{PORTA}/  (Ctrl+C para sair)")
     try:
         srv.serve_forever()

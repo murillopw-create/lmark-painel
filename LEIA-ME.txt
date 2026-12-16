@@ -35,6 +35,13 @@ USUARIO SO LEITURA NO BANCO (recomendado: o painel fica na internet)
   troca o config.ini para ele e tira a senha do sa do arquivo. Se o painel não funcionar com o
   usuário novo, o config.ini volta como estava.
 
+PAINEL NA INTERNET (Cloudflare Workers)
+  Clique com o botão direito em Ligar-Nuvem.bat > Executar como administrador.
+  O painel passa a ENVIAR os números a cada 30 s para https://lmark-painel.murillopw.workers.dev
+  (só saída da VM: ninguém entra nela, o banco não fica exposto). Se a VM parar de enviar,
+  a tela na internet mostra "Sem conexão com o Manager" depois de 2,5 min.
+  O Ligar-Nuvem.ps1 do pacote tem a chave do envio: não divulgue.
+
 REGRAS (config.ini, seção [painel])
   status_venda     F    -> só faturado (igual aos relatórios do Manager). S,F soma também os
                           pedidos da força de vendas ainda não faturados. Cancelados nunca contam.

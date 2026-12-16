@@ -1,0 +1,18 @@
+{
+  // Painel L'MARK na nuvem: a VM ENVIA os números (POST /api/push); as TVs leem /api/vendas.
+  // O banco do Manager nunca fica exposto.
+  "name": "lmark-painel",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ESTADO", "class_name": "Estado" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Estado"] }],
+  "observability": { "enabled": true }
+}
