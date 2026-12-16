@@ -74,6 +74,19 @@
   footer{color:var(--ink2);font-size:calc(.7*var(--u));text-align:right;opacity:.7;padding-top:.6vh}
   .tip{position:fixed;pointer-events:none;background:#062a17;border:0;color:#fff;padding:6px 10px;border-radius:8px;font-size:12px;opacity:0}
 
+  .login{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;
+         background:linear-gradient(180deg,#ffffff 0%,#eef8f2 100%);z-index:10}
+  .login.on{display:flex}
+  .login form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px;font-size:15px}
+  .login img{height:56px;align-self:center;margin-bottom:6px}
+  .login h3{font-family:Montserrat,sans-serif;margin:0 0 4px;text-align:center;color:var(--ink);font-size:20px}
+  .login label{font-weight:600;color:var(--ink2);font-size:13px;display:flex;flex-direction:column;gap:4px}
+  .login input{font:inherit;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  .login input:focus{outline:none;border-color:var(--green)}
+  .login button{font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--mint);color:#fff;cursor:pointer}
+  .login button:disabled{opacity:.6}
+  .login .erro{color:#c62828;font-size:13px;min-height:18px;text-align:center}
+  footer a{color:inherit;margin-left:8px}
   .live.off{color:#c62828;font-weight:600}
   .live.off .dot{background:#c62828;animation:none}
   .vazio{color:var(--ink2);font-size:calc(1.05*var(--u));opacity:.75;padding:2vh 0}
@@ -107,6 +120,7 @@
     .ranks section:last-child{border-bottom:0}
     .sh{margin-bottom:8px}
     h2{font-size:clamp(11px, 3.3vw, 13px);letter-spacing:.2px;white-space:nowrap}
+    h2 span{font-weight:800;color:var(--ink)}
     .tot{font-size:clamp(16px, 5vw, 20px) !important}
     .tot{font-size:20px}
     .list{display:block}
@@ -164,7 +178,17 @@
     <section class="vend"><div class="sh"><h2>Vendido <span>· mês</span></h2><b class="tot" id="totVendMes">R$ 0,00</b></div><div class="list" id="rVendMes"></div><div class="mais" id="maisVendMes"></div></section>
   </div>
 
-  <footer>Dados do Manager · atualiza a cada 30 s</footer>
+  <footer>Dados do Manager · atualiza a cada 30 s<a href="#" id="sair" hidden>Sair</a></footer>
+</div>
+<div class="login" id="login">
+  <form id="fLogin" autocomplete="on">
+    <img src="logo.png" alt="L'Mark">
+    <h3>Painel de Vendas</h3>
+    <label>Login<input id="lUsu" name="username" autocomplete="username" inputmode="numeric" required></label>
+    <label>Senha<input id="lSenha" name="password" type="password" autocomplete="current-password" required></label>
+    <button id="lBtn">Entrar</button>
+    <div class="erro" id="lErro"></div>
+  </form>
 </div>
 <div class="tip" id="tip"></div>
 

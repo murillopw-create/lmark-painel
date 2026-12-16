@@ -1,6 +1,6 @@
 // Service worker do painel: guarda só a "casca" da tela para abrir rápido.
 // Os números (/api/...) NUNCA são guardados: vêm sempre do servidor.
-const CACHE = 'lmark-painel-v1';
+const CACHE = 'lmark-painel-v2';
 const CASCA = ['/', '/painel.js', '/logo.png', '/manifest.webmanifest',
                '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 

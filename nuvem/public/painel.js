@@ -38,21 +38,48 @@ function estadoConexao(ok, quando) {
   if (quando) $('upd').textContent = new Date(quando).toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
 }
 
+// Login (só na versão da internet: o servidor responde 401 quando falta entrar)
+function pedirLogin(continuar) {
+  const tela = $('login'), f = $('fLogin'), erro = $('lErro'), btn = $('lBtn');
+  tela.classList.add('on');
+  setTimeout(() => $('lUsu').focus(), 50);
+  f.onsubmit = async e => {
+    e.preventDefault();
+    erro.textContent = ''; btn.disabled = true;
+    try {
+      const r = await fetch('/api/login', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({login: $('lUsu').value.trim(), senha: $('lSenha').value})});
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) { $('lSenha').value = ''; tela.classList.remove('on'); continuar(); }
+      else erro.textContent = d.erro || 'Login ou senha incorretos.';
+    } catch (_) { erro.textContent = 'Sem conexão. Tente de novo.'; }
+    btn.disabled = false;
+  };
+}
+
 function iniciarPainel(url, render) {
-  let anterior = null;
+  let anterior = null, timer = null;
   async function ciclo() {
+    clearTimeout(timer);
     hojeTexto();
     try {
       const r = await fetch(url, {cache: 'no-store'});
+      if (r.status === 401) { pedirLogin(ciclo); return; }
       const d = await r.json();
+      $('sair').hidden = !d.sessao;
       if (d.ok !== false || d.hoje || d.dev_mes) { render(d, anterior); anterior = d; }
       estadoConexao(d.ok !== false, d.atualizado_em);
     } catch (e) {
       estadoConexao(false);
     }
-    setTimeout(ciclo, ATUALIZAR_MS);
+    timer = setTimeout(ciclo, ATUALIZAR_MS);
   }
   ciclo();
+  $('sair').onclick = async e => {
+    e.preventDefault();
+    await fetch('/api/sair', {method: 'POST'}).catch(() => {});
+    clearTimeout(timer); pedirLogin(ciclo);
+  };
 
   const tip = $('tip');
   document.addEventListener('mousemove', e => {
